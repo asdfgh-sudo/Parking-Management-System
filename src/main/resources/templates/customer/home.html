@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="customer/layout :: head('首页 - 智慧停车')"></head>
+<body>
+<nav th:replace="customer/layout :: header"></nav>
+<div class="app-body">
+    <div th:replace="customer/layout :: msgbox"></div>
+
+    <!-- 欢迎横幅 -->
+    <div class="card mb-3" style="background:linear-gradient(120deg,#0f766e,#14b8a6);">
+        <div class="card-body p-3 text-white">
+            <h6 class="mb-1">
+                <i class="bi bi-emoji-smile me-1"></i>你好，
+                <span th:text="${session.loginUser != null ? session.loginUser.realName : '客户'}">客户</span>
+            </h6>
+            <div style="font-size:12px;opacity:.9;">
+                在线预约车位、管理车辆、查看并支付停车订单。
+            </div>
+        </div>
+    </div>
+
+    <!-- 车位实时概览 -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="page-title"><i class="bi bi-grid-3x3-gap me-1"></i>车位实时概览</span>
+        <a th:href="@{/customer/reserve}" style="font-size:12px;color:#0f766e;text-decoration:none;">预约车位 &raquo;</a>
+    </div>
+    <div class="row g-2 mb-3">
+        <div class="col-3">
+            <div class="stat-card stat-free">
+                <div class="num text-success" th:text="${freeCount}">0</div>
+                <div class="label">空闲</div>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="stat-card stat-occupied">
+                <div class="num text-warning" th:text="${occupiedCount}">0</div>
+                <div class="label">占用</div>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="stat-card stat-reserved">
+                <div class="num" style="color:#1e40af;" th:text="${reservedCount}">0</div>
+                <div class="label">已预约</div>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="stat-card stat-fault">
+                <div class="num text-danger" th:text="${faultCount}">0</div>
+                <div class="label">故障</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能快捷入口 -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="page-title"><i class="bi bi-stars me-1"></i>功能服务</span>
+    </div>
+    <div class="row g-2 mb-3">
+        <div class="col-12">
+            <a class="quick-link" th:href="@{/customer/reserve}">
+                <div class="ql-icon me-3" style="background:#0f766e;"><i class="bi bi-calendar2-check"></i></div>
+                <div class="flex-grow-1">
+                    <div class="ql-title">预约车位 <span th:if="${pendingReserveCount > 0}" class="badge text-bg-danger ms-1" th:text="${pendingReserveCount}">0</span></div>
+                    <div class="ql-sub">预览整体车位信息，锁定空闲车位</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </a>
+        </div>
+        <div class="col-12">
+            <a class="quick-link" th:href="@{/customer/vehicle}">
+                <div class="ql-icon me-3" style="background:#2563eb;"><i class="bi bi-car-front"></i></div>
+                <div class="flex-grow-1">
+                    <div class="ql-title">我的车辆 <span class="badge text-bg-secondary ms-1" th:text="${vehicleCount}">0</span></div>
+                    <div class="ql-sub">添加 / 管理车牌信息</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </a>
+        </div>
+    </div>
+</div>
+<nav th:replace="customer/layout :: tabbar('home')"></nav>
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
