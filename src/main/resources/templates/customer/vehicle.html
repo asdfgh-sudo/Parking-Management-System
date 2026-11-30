@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="customer/layout :: head('我的车辆 - 智慧停车')"></head>
+<body>
+<nav th:replace="customer/layout :: header"></nav>
+<div class="app-body">
+    <div th:replace="customer/layout :: msgbox"></div>
+    <div id="ajaxMsg" class="alert alert-info py-2 mb-3" style="font-size:13px;border-radius:10px;display:none;" role="alert">
+        <i class="bi bi-info-circle me-1"></i><span id="ajaxMsgText"></span>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="page-title"><i class="bi bi-car-front me-1"></i>我的车辆</span>
+    </div>
+
+    <!-- 添加车辆 -->
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-plus-circle me-1"></i>添加车辆信息</div>
+        <div class="card-body">
+            <form th:action="@{/customer/vehicle/add}" method="post" id="vehicleForm">
+                <div class="row g-2">
+                    <div class="col-12">
+                        <label class="form-label">车牌号</label>
+                        <input type="text" name="carNum" class="form-control" placeholder="如 蒙A12345"
+                               maxlength="20" required>
+                    </div>
+                </div>
+                <div class="form-text mt-2 mb-3" style="font-size:12px;">
+                    添加后即可使用该车牌预约车位，并查看对应订单。
+                </div>
+                <button type="submit" class="btn w-100 text-white py-2" style="background:var(--cust-primary);border-radius:10px;">
+                    <i class="bi bi-check-circle me-1"></i>添加车辆
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 车辆列表 -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-list-ul me-1"></i>车辆列表
+            <span class="badge text-bg-secondary ms-1" th:text="'共 ' + ${#lists.size(list)} + ' 辆'">共 0 辆</span>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-4" style="font-size:13px;">
+                <i class="bi bi-car-front d-block mb-1" style="font-size:24px;"></i>暂无车辆，请先添加车牌
+            </div>
+            <ul class="list-group list-group-flush" th:if="${!#lists.isEmpty(list)}">
+                <li class="list-group-item d-flex justify-content-between align-items-center py-2" th:each="v : ${list}">
+                    <div class="d-flex align-items-center">
+                        <div class="me-2" style="width:38px;height:38px;border-radius:10px;background:#e0f2fe;color:#0369a1;display:flex;align-items:center;justify-content:center;font-size:19px;">
+                            <i class="bi bi-car-front"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold" style="font-size:15px;">
+                                <span class="badge text-bg-dark" th:text="${v.carNum}">蒙A12345</span>
+                            </div>
+                            <div style="font-size:12px;color:#6b7280;">
+                                <span th:if="${v.carType == 1}">临时车</span>
+                                <span th:if="${v.carType == 2}">月租车</span>
+                                <span th:if="${v.carType == 3}">免费车</span>
+                                <span>· 添加于 <span th:text="${#temporals.format(v.createTime, 'yyyy-MM-dd')}">2026-10-20</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    <a th:href="@{/customer/vehicle/delete/{id}(id=${v.vehicleId})}"
+                       class="btn btn-sm btn-outline-danger" style="font-size:12px;"
+                       onclick="return confirm('确定删除该车辆信息吗？');">
+                        <i class="bi bi-trash me-1"></i>删除
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+<nav th:replace="customer/layout :: tabbar('vehicle')"></nav>
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/js/ajax-forms.js}"></script>
+</body>
+</html>
