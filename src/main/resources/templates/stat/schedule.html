@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="common/layout :: head('智能调度看板 - 停车场管理系统')"></head>
+<body>
+<nav th:replace="common/layout :: topbar"></nav>
+<div class="d-flex">
+    <aside th:replace="common/layout :: sidebar('schedule')"></aside>
+    <main class="flex-grow-1 content-area">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="page-title mb-0"><i class="bi bi-signpost-split me-2"></i>智能调度看板</h4>
+            <span class="text-muted" style="font-size:13px;">
+                预测口径：实时占用 + 未来已预约 + 近7日历史入场活跃度
+            </span>
+        </div>
+
+        <!-- 错峰调度建议 -->
+        <div class="card mb-4 border-start border-4 border-success">
+            <div class="card-header"><i class="bi bi-lightbulb me-1"></i>错峰调度建议</div>
+            <div class="card-body py-3">
+                <div th:each="s : ${suggestions}" class="mb-1" style="font-size:14px;">
+                    <i class="bi bi-arrow-right-circle me-1 text-success"></i><span th:text="${s}">建议文案</span>
+                </div>
+                <div th:if="${#lists.isEmpty(suggestions)}" class="text-muted" style="font-size:13px;">暂无调度建议</div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <!-- 当前空闲率横向条形图 -->
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-pie-chart me-1"></i>区域当前空闲率</div>
+                    <div class="card-body">
+                        <div id="chartFree" style="height:300px;"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- 未来预测折线图 -->
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-graph-up me-1"></i>未来 1/2/4 小时预测空闲率</div>
+                    <div class="card-body">
+                        <div id="chartPredict" style="height:300px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 区域明细表 -->
+        <div class="card">
+            <div class="card-header"><i class="bi bi-table me-1"></i>区域容量与预测明细</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead>
+                        <tr>
+                            <th>区域</th>
+                            <th>总车位</th>
+                            <th>当前空闲</th>
+                            <th>当前占用</th>
+                            <th>已预约</th>
+                            <th>故障</th>
+                            <th>当前空闲率</th>
+                            <th>未来2h预计空闲率</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${detail}">
+                            <td class="fw-bold" th:text="${r.area}">临时区</td>
+                            <td th:text="${r.total}">5</td>
+                            <td class="text-success fw-bold" th:text="${r.free}">3</td>
+                            <td th:text="${r.occupied}">1</td>
+                            <td th:text="${r.reserved}">1</td>
+                            <td th:text="${r.fault}">0</td>
+                            <td th:text="${r.freeRate} + '%'">60%</td>
+                            <td th:text="${r.predictRate} + '%'">55%</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(detail)}">
+                            <td colspan="8" class="text-center text-muted py-4">暂无区域数据</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script th:inline="javascript">
+    var chartData = /*[(${chartData})]*/ {};
+
+    var areas = chartData.areas || [];
+    var freeRate = chartData.freeRate || [];
+    var predict1h = chartData.predict1h || [];
+    var predict2h = chartData.predict2h || [];
+    var predict4h = chartData.predict4h || [];
+
+    // 区域当前空闲率（横向条形）
+    var c1 = echarts.init(document.getElementById('chartFree'));
+    c1.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 80, right: 40, top: 20, bottom: 30 },
+        xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
+        yAxis: { type: 'category', data: areas, axisLabel: { fontWeight: 'bold' } },
+        series: [{
+            type: 'bar',
+            data: freeRate,
+            barWidth: 22,
+            label: { show: true, position: 'right', formatter: '{c}%' },
+            itemStyle: {
+                borderRadius: [0, 6, 6, 0],
+                color: function (p) { return p.value >= 50 ? '#10b981' : '#f59e0b'; }
+            }
+        }]
+    });
+
+    // 未来 1/2/4 小时预测空闲率（折线）
+    var c2 = echarts.init(document.getElementById('chartPredict'));
+    c2.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 60, right: 40, top: 40, bottom: 30 },
+        xAxis: { type: 'category', data: ['未来1h', '未来2h', '未来4h'] },
+        yAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
+        series: [
+            { name: '未来1h', type: 'line', data: predict1h, smooth: true, symbolSize: 8 },
+            { name: '未来2h', type: 'line', data: predict2h, smooth: true, symbolSize: 8 },
+            { name: '未来4h', type: 'line', data: predict4h, smooth: true, symbolSize: 8 }
+        ].map(function (s, i) {
+            var colors = ['#0ea5e9', '#10b981', '#f59e0b'];
+            s.itemStyle = { color: colors[i] };
+            s.lineStyle = { width: 3 };
+            return s;
+        })
+    });
+
+    window.addEventListener('resize', function () { c1.resize(); c2.resize(); });
+</script>
+</body>
+</html>
