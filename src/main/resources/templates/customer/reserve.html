@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="customer/layout :: head('车位预约 - 智慧停车')"></head>
+<body>
+<nav th:replace="customer/layout :: header"></nav>
+<div class="app-body">
+    <div th:replace="customer/layout :: msgbox"></div>
+    <div id="ajaxMsg" class="alert alert-info py-2 mb-3" style="font-size:13px;border-radius:10px;display:none;" role="alert">
+        <i class="bi bi-info-circle me-1"></i><span id="ajaxMsgText"></span>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="page-title"><i class="bi bi-grid-3x3-gap me-1"></i>车位预约</span>
+    </div>
+
+    <!-- 区域可用车位信息预览（不展示具体车位，按区域统计） -->
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-map me-1"></i>选择区域 · 查看可用车位</div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 mb-3" style="font-size:12px;color:#374151;">
+                <span><span class="legend-dot" style="background:#10b981;"></span>空闲 <b th:text="${freeCount}">0</b></span>
+                <span><span class="legend-dot" style="background:#f59e0b;"></span>占用 <b th:text="${occupiedCount}">0</b></span>
+                <span><span class="legend-dot" style="background:#3b82f6;"></span>已预约 <b th:text="${reservedCount}">0</b></span>
+                <span><span class="legend-dot" style="background:#ef4444;"></span>故障 <b th:text="${faultCount}">0</b></span>
+            </div>
+
+            <div class="d-flex flex-wrap" style="margin:0 -4px;">
+                <div th:each="entry : ${areaStats}"
+                     class="area-card selectable"
+                     th:attr="data-area-type=${entry.key}"
+                     th:onclick="selectArea(this)">
+                    <div class="area-name"><i class="bi bi-signpost-2 me-1"></i><span th:text="${entry.key}">临时区</span></div>
+                    <div class="area-count">
+                        可用车位 <b class="text-success" th:text="${entry.value.free}">4</b>
+                        <span class="text-muted" th:text="'/ 共 ' + ${entry.value.total} + ' 个'">/ 共 5 个</span>
+                    </div>
+                    <div class="area-predict" th:text="'未来2h预计空闲 ' + ${#numbers.formatDecimal(entry.value.predictRate,1,0)} + '%'">未来2h预计空闲 83%</div>
+                </div>
+            </div>
+            <div class="form-text mt-2" style="font-size:12px;">
+                <i class="bi bi-hand-index-thumb me-1"></i>点击区域卡片选中预约区域，提交后系统自动为您分配该区域内最近的空闲车位。
+            </div>
+        </div>
+    </div>
+
+    <!-- 预约表单 -->
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-calendar2-plus me-1"></i>提交预约</div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(vehicles)}" class="alert alert-warning py-2 mb-3" style="font-size:13px;border-radius:10px;">
+                <i class="bi bi-exclamation-triangle me-1"></i>请先到「我的车辆」添加车牌，再进行预约。
+            </div>
+            <form th:action="@{/customer/reserve/add}" method="post" id="reserveForm">
+                <input type="hidden" name="areaType" id="areaType" required>
+                <div class="mb-3">
+                    <label class="form-label">选择区域</label>
+                    <div class="form-control bg-light" id="selectedAreaLabel" style="font-size:13px;cursor:pointer;"
+                         onclick="document.querySelector('.area-card.selectable').click()">未选择（点击上方区域卡片选择）</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">预约车辆</label>
+                    <select name="carNum" class="form-select" required th:disabled="${#lists.isEmpty(vehicles)}">
+                        <option value="">请选择车辆</option>
+                        <option th:each="v : ${vehicles}" th:value="${v.carNum}" th:text="${v.carNum}">蒙A12345</option>
+                    </select>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label">开始时间</label>
+                        <input type="datetime-local" name="startTime" id="startTime" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">结束时间</label>
+                        <input type="datetime-local" name="endTime" id="endTime" class="form-control" required>
+                    </div>
+                </div>
+                <div class="form-text mt-2 mb-3" style="font-size:12px;">
+                    预约成功后车位将被锁定，请在开始时间前到场，由工作人员登记入场。
+                </div>
+                <button type="submit" class="btn w-100 text-white py-2" style="background:var(--cust-primary);border-radius:10px;"
+                        th:disabled="${#lists.isEmpty(vehicles)}">
+                    <i class="bi bi-check-circle me-1"></i>确认预约
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 我的预约 -->
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-clock-history me-1"></i>我的预约记录</div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(reservations)}" class="text-center text-muted py-4" style="font-size:13px;">
+                <i class="bi bi-calendar-x d-block mb-1" style="font-size:24px;"></i>暂无预约记录
+            </div>
+            <ul class="list-group list-group-flush" th:if="${!#lists.isEmpty(reservations)}">
+                <li class="list-group-item py-2" th:each="r : ${reservations}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold" style="font-size:14px;">
+                                <span class="badge text-bg-dark me-1" th:text="${r.carNum}">蒙A12345</span>
+                                <span th:text="'车位 ' + ${spaceCodeMap.get(r.spaceId)}">A001</span>
+                            </div>
+                            <div style="font-size:12px;color:#6b7280;">
+                                <i class="bi bi-clock me-1"></i>
+                                <span th:text="${#temporals.format(r.startTime, 'MM-dd HH:mm')}">10-20 14:00</span>
+                                ~
+                                <span th:text="${#temporals.format(r.endTime, 'MM-dd HH:mm')}">10-20 16:00</span>
+                            </div>
+                            <div style="font-size:11px;color:#9ca3af;" th:text="'预约单号：' + ${r.reservationNo}">单号</div>
+                        </div>
+                        <div class="text-end">
+                            <div>
+                                <span th:if="${r.status == 0}" class="badge text-bg-info">待入场</span>
+                                <span th:if="${r.status == 1}" class="badge text-bg-success">已入场</span>
+                                <span th:if="${r.status == 2}" class="badge text-bg-secondary">已取消</span>
+                                <span th:if="${r.status == 3}" class="badge text-bg-dark">已过期</span>
+                            </div>
+                            <a th:if="${r.status == 0 and r.startTime.isAfter(now)}" th:href="@{/customer/reserve/cancel/{id}(id=${r.reservationId})}"
+                               class="btn btn-sm btn-outline-danger mt-1"
+                               onclick="return confirm('确定取消该预约并释放车位吗？');" style="font-size:12px;">
+                                <i class="bi bi-x-circle me-1"></i>取消预约
+                            </a>
+                            <div th:if="${r.status == 0 and !r.startTime.isAfter(now)}"
+                                 class="mt-1 text-muted" style="font-size:11px;">
+                                <i class="bi bi-lock me-1"></i>已到预约开始时间，无法取消订单
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 我的订单（位于车位预约下方） -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <span><i class="bi bi-receipt me-1"></i>我的订单</span>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(orders)}" class="text-center text-muted py-4" style="font-size:13px;">
+                <i class="bi bi-inbox d-block mb-1" style="font-size:24px;"></i>暂无订单记录
+            </div>
+            <div th:each="o : ${orders}" class="px-3 py-3" style="border-bottom:1px solid #eef2f2;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge text-bg-dark" style="font-size:14px;" th:text="${o.carNum}">蒙A12345</span>
+                    <span>
+                        <span th:if="${o.payStatus == 0}" class="badge text-bg-warning">未支付</span>
+                        <span th:if="${o.payStatus == 1}" class="badge text-bg-success">已支付</span>
+                        <span th:if="${o.payStatus == 2}" class="badge text-bg-danger">欠费</span>
+                    </span>
+                </div>
+                <div style="font-size:12px;color:#374151;line-height:1.9;">
+                    <div><i class="bi bi-clock me-1 text-muted"></i>入场：<span th:text="${#temporals.format(o.enterTime, 'MM-dd HH:mm')}">10-20 10:31</span>
+                        <span th:if="${o.exitTime != null}" th:text="' 出场：' + ${#temporals.format(o.exitTime, 'MM-dd HH:mm')}"> 出场：10-20 11:00</span>
+                    </div>
+                    <div><i class="bi bi-upc-scan me-1 text-muted"></i>单号：<span class="text-muted" th:text="${o.orderNo}">单号</span>
+                        <span class="ms-2" th:if="${o.spaceId != null}" th:text="'车位 ' + ${o.spaceId}">车位 1</span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2" style="border-top:1px dashed #e5e7eb;">
+                    <div>
+                        <span style="font-size:11px;color:#6b7280;">应付金额</span>
+                        <span class="fw-bold" style="color:#dc2626;font-size:16px;"
+                              th:text="'¥' + ${o.totalAmount != null ? o.totalAmount : '0.00'}">¥0.00</span>
+                    </div>
+                    <a th:if="${o.payStatus != 1}"
+                       th:href="@{/customer/order/pay/{id}(id=${o.orderId})}"
+                       class="btn text-white px-3" style="background:var(--cust-primary);border-radius:10px;font-size:13px;"
+                       onclick="return confirm('确认支付该订单费用？');">
+                        <i class="bi bi-cash-coin me-1"></i>立即支付
+                    </a>
+                    <span th:if="${o.payStatus == 1}" class="text-success" style="font-size:13px;">
+                        <i class="bi bi-check-circle-fill me-1"></i>已结清
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<nav th:replace="customer/layout :: tabbar('reserve')"></nav>
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+<style>
+    /* 区域卡片 */
+    .area-card {
+        flex: 1 1 calc(50% - 8px);
+        min-width: 130px;
+        margin: 4px;
+        padding: 12px;
+        border-radius: 10px;
+        background: #d1fae5;
+        color: #065f46;
+        border: 2px solid transparent;
+        cursor: pointer;
+    }
+    .area-card .area-name { font-size: 14px; font-weight: 700; }
+    .area-card .area-count { font-size: 13px; margin-top: 4px; }
+    .area-card .area-count b { font-size: 20px; }
+    .area-card .area-predict { font-size: 11px; opacity: .85; margin-top: 2px; }
+    .area-card.selectable:active { transform: scale(.97); }
+    .area-card.selected { border-color: var(--cust-primary); background: #0f766e; color: #fff; }
+    .area-card.selected .text-success { color: #fff !important; }
+    .area-card.selected .text-muted { color: rgba(255,255,255,.8) !important; }
+</style>
+<script>
+    // 预约时间默认值：开始 = 当前时间 +1 小时，结束 = 开始 +2 小时
+    (function () {
+        function fmt(d) {
+            var p = function (n) { return (n < 10 ? '0' : '') + n; };
+            return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+                + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+        }
+        var startInput = document.getElementById('startTime');
+        var endInput = document.getElementById('endTime');
+        if (startInput && !startInput.value) {
+            var now = new Date();
+            now.setMinutes(0, 0, 0);
+            var start = new Date(now.getTime() + 60 * 60 * 1000);
+            var end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+            startInput.value = fmt(start);
+            endInput.value = fmt(end);
+        }
+    })();
+
+    // 点击区域卡片选中预约区域
+    function selectArea(el) {
+        var cards = document.querySelectorAll('.area-card.selectable');
+        for (var i = 0; i < cards.length; i++) cards[i].classList.remove('selected');
+        el.classList.add('selected');
+        document.getElementById('areaType').value = el.getAttribute('data-area-type');
+        document.getElementById('selectedAreaLabel').textContent = '已选择区域：' + el.getAttribute('data-area-type');
+        document.getElementById('selectedAreaLabel').style.color = '#0f766e';
+        document.getElementById('selectedAreaLabel').style.fontWeight = '600';
+    }
+</script>
+<script th:src="@{/js/ajax-forms.js}"></script>
+</body>
+</html>
