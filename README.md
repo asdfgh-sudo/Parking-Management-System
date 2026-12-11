@@ -32,15 +32,6 @@ src/main/resources
 mysql-init       数据库初始化脚本
 ```
 
-## 快速启动
-
-1. 初始化数据库
-   - Docker：`docker compose up -d mysql`，容器会自动执行 `mysql-init` 下的脚本；容器映射到宿主机 3307 端口，需把 `application.yml` 中 url 的端口由 3306 改为 3307。
-   - 本机 MySQL：手动执行 `mysql-init/01-parking_system.sql` 与 `mysql-init/02-customer.sql`，保持 3306 端口即可。
-2. 启动应用：`./mvnw spring-boot:run`（Windows 使用 `mvnw.cmd spring-boot:run`）
-3. 浏览器访问：http://localhost:8080
-4. 客户侧测试账号：`user01 / 123456`
-
 ## 协作分工
 
 | 成员 | 分支 | 负责模块 |
@@ -52,4 +43,4 @@ mysql-init       数据库初始化脚本
 | aminnn-art | feature/order-billing | 订单与计费规则 |
 | xxuanzhi2-oss | feature/blacklist-stat | 黑名单管理与统计报表 |
 
-六位成员各自在独立功能分支开发，每人 6 次提交，合并入 main 时各保留一次合并记录。
+
